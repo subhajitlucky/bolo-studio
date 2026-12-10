@@ -11,6 +11,7 @@ test('the interpreter serves its own responsive stylesheet and two named speaker
     assert.match(page,/href="\/live\.css"/);
     for(const id of ['a','b','talkA','talkB','draft','history','demo','clear','autoplay','autoFinish','stopAudio']) assert.match(page,new RegExp('id="'+id+'"'));
     const script = await fetch(base+'/turn-end.mjs');
+    assert.equal((await fetch(base+'/details.mjs')).status,200);
     assert.equal(script.status,200);
     assert.match(script.headers.get('content-type'),/^application\/javascript/);
     const css=await fetch(base+'/live.css');

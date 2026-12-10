@@ -1,3 +1,4 @@
+import {compareDetails} from './details.mjs';
 import {createTurnEnd} from './turn-end.mjs';
 const el=id=>document.getElementById(id);
 const languages=Object.fromEntries([
@@ -43,14 +44,50 @@ async function post(route,text,language,source,signal){
   const res=await fetch('/api/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,language,source}),signal});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request failed.');return data;
 }
-function show(from,to,text,translation='',demo=false){
+function highlight(node,text,items,unmatched){
+  node.replaceChildren();let cursor=0;
+  for(const item of items){
+    node.append(document.createTextNode(text.slice(cursor,item.start)));
+    const mark=line('mark',node,item.text);
+    if(unmatched.includes(item))mark.className='number-review';
+    cursor=item.end;
+  }
+  node.append(document.createTextNode(text.slice(cursor)));
+}
+function show(from,to,text,translation='',demo=''){
   const li=document.createElement('li'),card=document.createElement('article'),grid=document.createElement('div');
   grid.className='captions';li.append(card);card.append(grid);
-  for(const [code,value,role] of [[from,text,'Spoken'],[to,translation,'Translated']]){const col=document.createElement('div');grid.append(col);line('h3',col,role+' · '+languages[code].split(' · ').at(-1));line('p',col,value).lang=code.startsWith('od')?'or-IN':code;}
-  const translated=grid.lastChild.lastChild;
-  if(demo)line('small',card,'Sample exchange · no microphone or API used');
-  li.dataset.sample=String(demo);el('history').prepend(li);render();
-  return {card,translated};
+  if(demo){const note=line('small',card,demo);note.className='sample-note';card.prepend(note);}
+  for(const [code,value,role] of [[from,text,'Spoken'],[to,translation,'Translated']]){
+    const col=document.createElement('div');grid.append(col);
+    line('h3',col,role+' · '+languages[code].split(' · ').at(-1));
+    line('p',col,value).lang=code.startsWith('od')?'or-IN':code;
+  }
+  const original=grid.firstChild.lastChild, translated=grid.lastChild.lastChild;
+  function setTranslation(out){
+    translated.textContent=out;
+    const check=compareDetails(text,out);
+    if(check.state==='none')return;
+    highlight(original,text,check.source,check.unmatchedSource);
+    highlight(translated,out,check.translated,check.unmatchedTranslation);
+    const panel=document.createElement('div');panel.className='detail-check';panel.dataset.state=check.state;card.append(panel);
+    const copy=document.createElement('div');panel.append(copy);
+    const label=line('strong',copy,check.state==='review'?'Check the numbers':'Same numeric details');
+    const hint=line('p',copy,check.state==='review'?'A number changed, was added, or is missing. Confirm it with the other person.':'The highlighted values match. This doesn’t verify the rest of the translation.');
+    if(check.state==='review'){
+      const btn=line('button',panel,'Mark checked');btn.type='button';btn.className='quiet';
+      btn.onclick=()=>{
+        const confirmed=panel.dataset.state==='checked';
+        panel.dataset.state=confirmed?'review':'checked';
+        label.textContent=confirmed?'Check the numbers':'Marked checked by you';
+        hint.textContent=confirmed?'A number changed, was added, or is missing. Confirm it with the other person.':'The captions and their highlighted differences have not been changed.';
+        btn.textContent=confirmed?'Mark checked':'Undo';
+      };
+    }
+  }
+  if(demo)setTranslation(translation);
+  li.dataset.sample=String(!!demo);el('history').prepend(li);render();
+  return {card,translated,setTranslation};
 }
 function haltVoice(){
   waitingVoice?.abort();waitingVoice=null;
@@ -84,10 +121,10 @@ async function speak(card,text,language,button,autostart){
 async function finalize(t,text){
   busy=true;reset(t);el('partial').textContent='';render();status('Translating…');
   if(!text.trim()){status('No speech detected. Try again closer to the microphone.');busy=false;render();return;}
-  const {card,translated}=show(t.from,t.to,text,'Translating…');
+  const {card,translated,setTranslation}=show(t.from,t.to,text,'Translating…');
   try{
     const out=t.from===t.to?text:(await post('translate',text,t.to,t.from)).text;
-    translated.textContent=out; status('Ready for the other person.');
+    setTranslation(out); status('Ready for the other person.');
     if(voice.has(t.to)){
       const b=line('button',card,'Listen'); b.className='quiet listen'; b.onclick=()=>{const audio=card.querySelector('audio');if(audio&&!turn){audio.currentTime=0;void playVoice(audio,false);}else if(!turn)speak(card,out,t.to,b,false);};
       if(el('autoplay').checked)speak(card,out,t.to,b,true);
@@ -165,9 +202,9 @@ el('swap').onclick=()=>{
 el('clear').onclick=()=>{haltVoice();el('history').replaceChildren();el('partial').textContent='';status('');render();};
 el('demo').onclick=()=>{
   haltVoice();el('history').querySelectorAll('[data-sample=true]').forEach(node=>node.remove());
-  show('hi-IN','od-IN','सीधे जाइए, फिर बाएँ मुड़िए।','ସିଧା ଯାଆନ୍ତୁ, ତାପରେ ବାମକୁ ବୁଲନ୍ତୁ।',true);
-  show('od-IN','hi-IN','ରେଳ ଷ୍ଟେସନ କେଉଁଠି ଅଛି?','रेलवे स्टेशन कहाँ है?',true);
-  status('Odia ↔ Hindi sample. No microphone, no credits used.');
+  show('kn-IN','od-IN','ಇಲ್ಲ, ಬಸ್ ೮:೩೦ಕ್ಕೆ ಸ್ಟ್ಯಾಂಡ್ ೩ರಿಂದ ಹೊರಡುತ್ತದೆ.','ନା, ବସ୍ ୮:୧୫ରେ ଷ୍ଟାଣ୍ଡ ୩ରୁ ଛାଡ଼ିବ।','02 · Practice: I’ve deliberately changed the translated time');
+  show('od-IN','kn-IN','ବସ୍ ୮:୧୫ରେ ଷ୍ଟାଣ୍ଡ ୩ରୁ ଛାଡ଼ିବ କି?','ಬಸ್ ೮:೧೫ಕ್ಕೆ ಸ್ಟ್ಯಾಂಡ್ ೩ರಿಂದ ಹೊರಡುತ್ತದೆಯೇ?','01 · Practice: the numbers carry across');
+  status('Odia ↔ Kannada sample. No microphone or Sarvam credits used.');
 };
 window.addEventListener('pagehide',()=>{haltVoice();if(turn)reset(turn);});
 render();

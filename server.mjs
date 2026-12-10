@@ -22,7 +22,7 @@ export function makeServer({key=process.env.SARVAM_API_KEY?.trim(),fetcher=fetch
   const server=http.createServer(async(req,res)=>{
     try{
       const path = req.url;
-      if(req.method==='GET' && ['/live.css','/live.mjs','/live-pcm.js','/turn-end.mjs'].includes(path)){
+      if(req.method==='GET' && ['/live.css','/live.mjs','/live-pcm.js','/turn-end.mjs','/details.mjs'].includes(path)){
         const js=await readFile(new URL('.'+path,import.meta.url));
         res.writeHead(200,{'content-type':path.endsWith('.css')?'text/css; charset=utf-8':'application/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(js);
       }

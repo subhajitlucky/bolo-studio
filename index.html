@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bolo Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1e9;color:#172d2a;font:16px/1.5 system-ui,sans-serif}main{width:min(980px,100% - 32px);margin:36px auto}header{background:#153c35;color:#f8f5eb;padding:clamp(24px,5vw,52px);border-radius:24px;position:relative;overflow:hidden}header:after{content:'◖ ))';font-size:clamp(65px,17vw,180px);position:absolute;right:6%;top:-10%;opacity:.15;pointer-events:none}small,.eyebrow{font-weight:800;letter-spacing:.13em;font-size:.72rem;text-transform:uppercase}.eyebrow{color:#e4ba73}h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1;letter-spacing:-.07em;margin:.2em 0}header p{margin:0;max-width:38ch}.deck{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}.card{background:#fffcf5;border:1px solid #dcded1;border-radius:20px;padding:24px}h2{margin:4px 0 6px;font-size:1.35rem}p{margin:0 0 15px}.muted,footer{color:#4d625a}.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,select,input,textarea{font:inherit}button,select{border:1px solid #b1c5b9;border-radius:10px;padding:9px 12px;background:#f2f8f0;color:#173c34;cursor:pointer;font-weight:650}button.primary{background:#175f4b;color:#fff;border-color:#175f4b}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a85419;outline-offset:3px}input[type=file]{max-width:100%;font-size:.88rem}textarea{width:100%;min-height:160px;padding:12px;background:#fff;border:1px solid #b1c5b9;border-radius:12px;resize:vertical;color:#172d2a}audio{width:100%;margin-top:8px}label{display:block;font-weight:700;margin-bottom:6px}footer{padding:16px 4px;font-size:.88rem}#status{min-height:1.5em;margin:6px 0 0}#badge{margin-top:16px;padding:10px 14px;border-left:4px solid #c78e38;background:#fff6dc;border-radius:6px;font-size:.9rem}@media(max-width:650px){main{margin:16px auto}.deck{grid-template-columns:1fr}.card{padding:18px}}
+</style>
+<main><header><div class="eyebrow">VOICE NOTE WORKBENCH</div><h1>Bolo Studio</h1><p>Speak naturally. Turn a voice note into text you can edit, translate, or share anywhere.</p></header>
+<p style="margin:16px 0 0"><a href="/live" style="color:#165947;font-weight:750">Open Live Interpreter →</a></p>
+<div id="badge" role="status">Checking Sarvam access…</div>
+<div class="deck"><section class="card"><small>01 · Audio</small><h2>Bring a voice note</h2><p class="muted">Record up to 25 seconds or choose an existing clip shorter than 30 seconds.</p>
+<div class="row"><button id="record">Record</button><button id="stop" disabled>Stop</button></div>
+<label for="upload">Or choose a file</label><input type="file" id="upload" accept=".wav,.mp3,.ogg,.m4a,.aac,.flac,.webm,.mp4,audio/*">
+<audio id="source" controls hidden></audio>
+<div class="row"><button class="primary" id="transcribe" disabled>Transcribe clip</button></div><div id="clipLabel" class="muted"></div></section>
+<section class="card"><small>02 · Text</small><h2>Make the words yours</h2>
+<label for="note">Editable note</label><textarea id="note" maxlength="1800" placeholder="Your transcript appears here. Or type a note to get started."></textarea>
+<div class="row"><button id="sample">Try a sample</button><button id="copy">Copy text</button></div>
+<label for="language">Translate into / read aloud in</label><select id="language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="od-IN">Odia</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="pa-IN">Punjabi</option></select>
+<div class="row"><button class="primary" id="translate" disabled>Translate</button><button id="speak" disabled>Generate audio</button></div><audio id="spoken" controls hidden></audio>
+<p id="status" role="status" class="muted"></p></section></div>
+<footer>Audio and text stay in this tab until you choose Transcribe, Translate, or Generate audio. Those actions send the selected content to Sarvam. The app doesn’t save your notes or connect to your messaging apps.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let enabled=false,busy=false,clip,previewUrl,rec,stream,timer;
+const say=s=>$('status').textContent=s;
+function controls(){const active=rec?.state==='recording';$('record').disabled=!!active;$('stop').disabled=!active;$('upload').disabled=!!active;$('transcribe').disabled=!enabled||busy||!clip||!!active;$('translate').disabled=$('speak').disabled=!enabled||busy||!$('note').value.trim();}
+async function request(name,body,type){const resp=await fetch('/api/'+name,{method:'POST',headers:{'content-type':type},body});const data=await resp.json();if(!resp.ok)throw Error(data.error||'Request failed.');return data;}
+async function act(message,fn){if(busy)return;busy=true;controls();say(message);try{await fn();}catch(e){say(e.message);}finally{busy=false;controls();}}
+function setClip(value,name){if(previewUrl)URL.revokeObjectURL(previewUrl);clip=undefined;$('source').hidden=true;$('source').removeAttribute('src');$('clipLabel').textContent='';if(!value||!value.size){controls();return;}if(value.size>8388608){say('Choose a clip under 8 MB.');controls();return;}clip=value;previewUrl=URL.createObjectURL(value);$('source').src=previewUrl;$('source').hidden=false;$('clipLabel').textContent=name;controls();}
+function hasNote(){return $('note').value.trim();}
+function canReplace(){return !hasNote()||confirm('Replace your editable note with the new text?');}
+$('note').addEventListener('input',controls);
+$('upload').onchange=e=>setClip(e.target.files[0],e.target.files[0]?.name);
+$('record').onclick=async()=>{
+  try{
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Microphone recording isn’t available here. Upload a clip instead.');
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    rec=new MediaRecorder(stream);const parts=[];
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    rec.onstop=()=>{clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());setClip(new Blob(parts,{type:rec.mimeType||'audio/webm'}),'Microphone recording');say('Recording ready. Preview it before transcribing.');};
+    rec.start();timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},25000);controls();say('Recording…');
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());say(e.name==='NotAllowedError'?'Microphone permission was denied. You can still upload a clip.':e.message);controls();}
+};
+$('stop').onclick=()=>{if(rec?.state==='recording')rec.stop();};
+$('transcribe').onclick=()=>{if(!clip||!canReplace())return;act('Transcribing with Sarvam…',async()=>{const out=await request('transcribe',clip,clip.type.split(';')[0]||'audio/mpeg');$('note').value=out.text;say('Transcript ready. Review names and wording before sharing.');});};
+$('translate').onclick=()=>act('Translating with Sarvam…',async()=>{const out=await request('translate',JSON.stringify({text:hasNote(),language:$('language').value}),'application/json');$('note').value=out.text;say('Translation ready. You can edit or copy it.');});
+$('speak').onclick=()=>act('Generating audio with Sarvam…',async()=>{const out=await request('speak',JSON.stringify({text:hasNote(),language:$('language').value}),'application/json');$('spoken').src='data:audio/wav;base64,'+out.wav;$('spoken').hidden=false;say('Audio ready. Press play to listen.');});
+$('sample').onclick=()=>{if(!canReplace())return;$('note').value='Hi! I’ll be about fifteen minutes late. Please go ahead and order. See you soon!';say('Sample loaded.');controls();};
+$('copy').onclick=async()=>{if(!hasNote()){say('There’s no text to copy yet.');return;}try{await navigator.clipboard.writeText($('note').value);say('Copied. Paste it wherever you like.');}catch{$('note').select();say('Text selected. Use your device’s Copy command.');}};
+fetch('/api/status').then(r=>r.json()).then(r=>{enabled=r.voiceEnabled;$('badge').textContent=enabled?'Sarvam API key configured. Preview clips before sending.':'No API key configured. You can still try the sample, edit, and copy.';controls();}).catch(()=>{$('badge').textContent='Local service unavailable. Start the app server to enable Sarvam.';});
+</script></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f4ec">
+<title>Live Interpreter · Bolo Studio</title>
+<link rel="stylesheet" href="/live.css">
+<script type="module" src="/live.mjs"></script>
+</head><body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.75" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4"/></symbol>
+<symbol id="i-talk" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-7.5A7.5 7.5 0 0 1 10.5 6h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 12h.01m3.5 0h.01m3.5 0h.01"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><path d="M4 10v4m4-7v10m4-14v18m4-14v10m4-7v4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+</svg>
+<div class="wrap">
+<nav class="top" aria-label="Main">
+<a class="brand" href="/live" aria-label="Bolo Studio, live interpreter"><span class="brand-mark"><svg><use href="#i-mark"/></svg></span><span>Bolo <span class="brand-light">Studio</span></span></a>
+<a class="nav-link" href="/">Voice notes <svg><use href="#i-arrow"/></svg></a>
+</nav>
+<main>
+<header class="intro"><div class="eyebrow"><span></span> Live interpreter</div>
+<h1>Speak your <em>language.</em></h1>
+<p>Two people, one device. Take turns speaking and hear each other in your own language.</p></header>
+<section class="console" aria-label="Interpreter controls">
+<div class="console-head"><div class="connection" id="connection" data-mode="loading"><span></span><strong id="connectionLabel">Checking connection</strong></div><label class="voice"><input type="checkbox" id="autoplay" checked><span>Read aloud</span></label></div>
+<div class="people">
+<div class="person person-a"><label for="a"><span>01</span> Your language</label><div class="select"><select id="a"></select></div><button class="talk" id="talkA" disabled><svg><use href="#i-mic"/></svg><span>Tap to speak</span></button><small id="hintA"></small></div>
+<button class="swap" id="swap" aria-label="Swap languages" title="Swap languages"><svg><use href="#i-swap"/></svg></button>
+<div class="person person-b"><label for="b"><span>02</span> Their language</label><div class="select"><select id="b"></select></div><button class="talk" id="talkB" disabled><svg><use href="#i-mic"/></svg><span>Tap to speak</span></button><small id="hintB"></small></div>
+</div>
+<div class="console-foot"><span id="notice" role="status"></span><div class="turn-options">
+<label class="voice auto" title="Finish after a pause, or tap Finish anytime"><input type="checkbox" id="autoFinish"><span>Auto-finish</span></label>
+<button class="quiet stop-audio" id="stopAudio" hidden>Stop audio</button>
+<button class="quiet demo" id="demo">Try a sample <svg><use href="#i-arrow"/></svg></button>
+</div></div>
+</section>
+<section class="conversation" aria-labelledby="conversation-title">
+<div class="conversation-head"><div><div class="eyebrow">Both sides, in their words</div><h2 id="conversation-title">Conversation</h2></div><button class="quiet" id="clear" disabled>Clear</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+<article id="draft" hidden><h3>Live caption</h3><p id="partial"></p></article>
+<div id="empty" class="empty"><span><svg><use href="#i-talk"/></svg></span><strong>No turns yet</strong><p>Translated captions will appear here.</p></div>
+<ol id="history" aria-label="Conversation captions"></ol>
+</section>
+</main>
+<footer><span><b>Privacy:</b> Microphone audio goes to Sarvam only during a turn. Bolo doesn’t save it. Ask before recording.</span><span>Powered by Sarvam AI</span></footer>
+</div></body></html>
